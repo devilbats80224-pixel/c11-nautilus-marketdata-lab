@@ -72,3 +72,22 @@ A production comparison also needs repeated simultaneous 15m windows, a
 changing candidate set, the real original-strategy callbacks and an
 authoritative eligible-candidate denominator. An isolated missing strategy
 receipt is not classified as an original strategy veto.
+
+## Read an existing OI20 publisher without changing it
+
+Use the original C11 #191 image described above and the verified existing
+**public output** volume of the publisher (not private state or credentials).
+
+```bash
+PYTHON=.venv/bin/python bash run_oi20_lab.sh VERIFIED_PUBLICATION_VOLUME 105
+```
+
+The isolated reader uses the packaged C11 publication protocol and exact
+contract classifier, which fetches public Binance exchangeInfo. It passes
+fresh eligible candidates and their expiry directly to Nautilus via a local
+pipe. The Nautilus process changes subscriptions when the roster changes.
+No fixed list or count, no manual transfer, no secrets, no orders, no live
+or simulated account/ledger mount, and no publication writes. Output logs
+only counts and generations. This bounded test verifies delivery of the live
+candidate roster and reception of public final 1m bars, not yet coverage of
+every candidate or C11 live-strategy acceptance.
