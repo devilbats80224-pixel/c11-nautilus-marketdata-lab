@@ -11,7 +11,7 @@ from nautilus_trader.adapters.binance.common.schemas.market import BinanceKline
 from nautilus_trader.model.data import BarType
 
 MINUTE=60_000
-STEPS={"1m":MINUTE,"15m":15*MINUTE}
+STEPS={"1m":MINUTE,"5m":5*MINUTE,"15m":15*MINUTE}
 CCXT=ccxt.binanceusdm()
 
 @dataclass(frozen=True)

@@ -35,3 +35,26 @@ GitHub Actions 設定尚待具有 workflow 寫入權限的方式提交；這份�
 `.venv/bin/python -B public_disconnect_probe.py` 是可重現的受控斷線：先等兩個 SDK 確認同一根 BTC 收盤，主動關閉兩條連線，跨過下一根收盤後再重連。共同的公開 REST 補回斷線區間；兩個 parser 核對補回值，兩條真實 WebSocket 再各自收到同一個新收盤。這是應用層控制的重連與補數，不是 SDK 會自動補歷史，也不是 C11 整體切換驗證。
 
 2026-12-03 18:58 台北開盤的 BTC 1m K 線為實際留空區間。共同 REST 用約 0.09 秒補回，重連後下一根兩邊一致；另外用各 SDK 的 REST 客戶端重新取得該根，回傳一致。一次實驗不能用來判定誰比較穩或比較快。
+
+## Original C11 strategy (separate offline acceptance)
+
+The historical NIGHT fixture and unchanged reference driver are pinned to C11
+merge `cbe830efc9a31845d7347d47de1ede4fe2a36d97` (#191). Use the matching
+locally loaded C11 OCI image and its matching archive:
+
+```bash
+PYTHON=.venv/bin/python bash run_c11_native_probe.sh \
+  /absolute/c11/hosted_worker /absolute/isolated-image.tar.gz
+```
+
+The lab converts the archived OHLCV and quote volume through each backend,
+rebuilds exact 1m ranges for 1, 4, 11, and 15 missing minutes, and feeds the
+packaged C11/Freqtrade strategy's actual entry callback with the same OI inputs.
+One original rejection and one native allow receipt must match. Missing or
+future closing minutes must remain unavailable, not be called a strategy reject.
+A duplicate recovery delivery is injected once per recovered window. The image
+uses no network or account mounts and no orders are created. The archived 15m
+and 5m history is intentionally identical for this A/B. This is not the entire
+live scheduler/fallback, not a return backtest, and not a stability verdict.
+Hosted lab CI tests the adapter and recovery. The pinned native-image check
+runs separately using the original isolated release artifact.
