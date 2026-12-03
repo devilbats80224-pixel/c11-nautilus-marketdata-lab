@@ -29,3 +29,5 @@ GitHub Actions 設定尚待具有 workflow 寫入權限的方式提交；這份�
 
 ## 公開連線實測（不納入離線 CI）
 `.venv/bin/python -B public_ws_probe.py` 讓 NautilusTrader WebSocket 客戶端與 CCXT Pro 各開一條 Binance 公開連線、等 BTCUSDT 下一個 1m 收盤後清理連線。前者直接讀取 Binance 收盤旗標，後者以收到下一分鐘 K 線判斷前一根已結束。兩個觀測不是延遲跑分；本步不驗斷線補齊。有地區限制、外部網路問題或收不到下一根時，回報實際錯誤。
+
+`.venv/bin/python -B public_rest_probe.py` 另以兩套原生 HTTP 客戶端各自發送公開 USD-M K 線請求，統一以 Binance 伺服器時間切出最近四根已收盤的 1m／15m K 線。比較幣種、開收盤時間、OHLCV、報價成交額及成交筆數；單次請求耗時只是收據，不是吞吐量或穩定性排名。
