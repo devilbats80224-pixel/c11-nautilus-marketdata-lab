@@ -26,3 +26,6 @@ cmp fixtures/binance-public.json /tmp/binance-public.json
 初版建於 GitHub 自動產生的空白 README。加入兩個官方庫解碼、公開已核對測資、缺口與備援的離線測試和 GitHub Actions；無刪除前版行為。未驗實際斷線和原策略輸出，不可拿這版換現役。
 
 GitHub Actions 設定尚待具有 workflow 寫入權限的方式提交；這份草稿不可先合併。本機測試不當成 Actions。
+
+## 公開連線實測（不納入離線 CI）
+`.venv/bin/python -B public_ws_probe.py` 讓 NautilusTrader WebSocket 客戶端與 CCXT Pro 各開一條 Binance 公開連線、等 BTCUSDT 下一個 1m 收盤後清理連線。前者直接讀取 Binance 收盤旗標，後者以收到下一分鐘 K 線判斷前一根已結束。兩個觀測不是延遲跑分；本步不驗斷線補齊。有地區限制、外部網路問題或收不到下一根時，回報實際錯誤。
