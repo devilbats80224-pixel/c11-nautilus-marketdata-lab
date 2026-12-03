@@ -58,3 +58,17 @@ and 5m history is intentionally identical for this A/B. This is not the entire
 live scheduler/fallback, not a return backtest, and not a stability verdict.
 Hosted lab CI tests the adapter and recovery. The pinned native-image check
 runs separately using the original isolated release artifact.
+
+## Paired public feed acceptance
+
+Run `python -B live_pair.py > paired.jsonl` inside the pinned environment.
+Both adapters accept the exchange's final candle flag, rather than comparing a
+final event from one adapter to the next-minute event from the other. The
+short pilot uses BTC and ETH, five predetermined closes, and two shared
+disconnects. Each adapter independently queries the exact missing bar and
+records received bars, discrepancies, duplicate deliveries and recovery timing.
+The offline CI covers the common close rule and duplicate/conflict accounting.
+A production comparison also needs repeated simultaneous 15m windows, a
+changing candidate set, the real original-strategy callbacks and an
+authoritative eligible-candidate denominator. An isolated missing strategy
+receipt is not classified as an original strategy veto.
