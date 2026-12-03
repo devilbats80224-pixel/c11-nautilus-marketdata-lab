@@ -16,12 +16,16 @@ class RosterTest(unittest.TestCase):
         self.assertEqual(state.update(self.fresh(7, []), 800),
                          (set(), {"BUSDT", "CUSDT", "牛来USDT"}))
 
-    def test_expiry_clears_and_old_generation_cannot_rearm(self):
+    def test_expiry_retains_watch_only_and_old_generation_cannot_rearm(self):
         state = Roster()
         state.update(self.fresh(9, ["AUSDT"]), 700)
         self.assertEqual(state.update({"status": "HELD"}, 800), (set(), set()))
-        self.assertEqual(state.update({"status": "HELD"}, 1000), (set(), {"AUSDT"}))
+        self.assertEqual(state.update({"status": "HELD"}, 1000), (set(), set()))
+        self.assertEqual(state.expiry, 1000)
+        self.assertEqual(state.live, {"AUSDT"})
         self.assertEqual(state.update(self.fresh(8, ["BUSDT"], 1100), 1050), (set(), set()))
+        self.assertEqual(state.update(self.fresh(10, ["BUSDT"], 1200), 1050),
+                         ({"BUSDT"}, {"AUSDT"}))
 
     def test_same_generation_change_is_not_adopted(self):
         state = Roster()

@@ -28,7 +28,9 @@ class Roster:
                     raise ValueError("same generation changed candidates")
                 if gen > self.generation:
                     self.generation, self.latest, self.expiry = gen, selected, expires
-        wanted = set(self.latest or ()) if now < self.expiry else set()
+        # A source lease limits entry authority, not public background collection.
+        # Keep watching the last roster until a genuinely new roster replaces it.
+        wanted = set(self.latest or ())
         out = wanted - self.live, self.live - wanted
         self.live = wanted
         return out
@@ -44,7 +46,7 @@ def log(**row):
 
 async def run():
     state = Roster()
-    counts = {"closes": 0, "duplicates": 0}
+    counts = {"closes": 0, "background_closes": 0, "duplicates": 0}
     actual_symbols = set()
     seen = set()
     generations = set()
@@ -52,14 +54,14 @@ async def run():
     def on_message(raw):
         d = json.loads(raw)
         row = d.get("data", d).get("k", {})
-        if (row.get("x") is True and row.get("i") == "1m" and wall() < state.expiry
+        if (row.get("x") is True and row.get("i") == "1m"
                 and row.get("s") in actual_symbols and row.get("s") in state.live):
             key = row["s"], row["t"]
             if key in seen:
                 counts["duplicates"] += 1
                 return
             seen.add(key)
-            counts["closes"] += 1
+            counts["closes" if wall() < state.expiry else "background_closes"] += 1
 
     stream = BinanceWebSocketClient(LiveClock(), "wss://fstream.binance.com/market",
                                    on_message, None, asyncio.get_running_loop())
@@ -86,7 +88,8 @@ async def run():
                 if state.generation and wall() < state.expiry and actual_symbols == state.live:
                     generations.add(state.generation)
                     log(event="roster_applied", generation=state.generation,
-                        subscribed=len(actual_symbols), added=len(add), removed=len(drop))
+                        subscribed=len(actual_symbols), added=len(add), removed=len(drop),
+                        retained=len(actual_symbols - add))
     finally:
         await stream.disconnect()
     log(event="completed", applied_generations=len(generations), **counts)
