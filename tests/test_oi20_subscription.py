@@ -32,3 +32,42 @@ class RosterTest(unittest.TestCase):
         state.update(self.fresh(9, ["AUSDT"]), 700)
         with self.assertRaisesRegex(ValueError, "generation"):
             state.update(self.fresh(9, ["BUSDT"]), 800)
+
+
+    def test_new_same_symbol_lease_cannot_backdate_coverage(self):
+        state = Roster()
+        state.update(self.fresh(1, ["AUSDT"], 119950), 110000)
+        state.update(self.fresh(2, ["AUSDT"], 179950), 120100)
+        decision = state.candle_context("AUSDT", 120000, 120400)
+        self.assertIsNone(decision["close_generation"])
+        self.assertEqual(decision["late_observed_generation"], 2)
+        self.assertEqual(state.expected_at(120000), frozenset())
+
+    def test_late_candle_retains_valid_close_generation_after_expiry(self):
+        state = Roster()
+        state.update(self.fresh(1, ["AUSDT"], 120050), 110000)
+        decision = state.candle_context("AUSDT", 120000, 120400)
+        self.assertEqual(decision["close_generation"], 1)
+        self.assertIsNone(decision["late_observed_generation"])
+        self.assertFalse(decision["lease_valid_at_receipt"])
+
+    def test_removed_symbol_is_historical_only_and_no_backdating_new_symbol(self):
+        state = Roster()
+        state.update(self.fresh(1, ["AUSDT"], 120500), 110000)
+        state.update(self.fresh(2, ["BUSDT"], 175000), 120100)
+        self.assertEqual(state.expected_at(120000), frozenset({"AUSDT"}))
+        self.assertEqual(state.expected_at(120100), frozenset({"BUSDT"}))
+        self.assertEqual(state.candle_context("AUSDT", 120000, 120500)["close_generation"], 1)
+        self.assertEqual(state.candle_context("BUSDT", 120000, 120500)["late_observed_generation"], 2)
+        self.assertIsNone(state.candle_context("BUSDT", 120000, 119999))
+
+    def test_source_clock_is_metadata_not_local_adoption(self):
+        state = Roster()
+        frame = self.fresh(1, ["AUSDT"], 150000)
+        frame["source_received_ms"] = 119950
+        state.update(frame, 120100)
+        actual = state.candle_context("AUSDT", 120000, 120400)
+        self.assertIsNone(actual["close_generation"])
+        self.assertEqual(actual["late_observed_generation"], 1)
+        self.assertEqual(actual["source_received_ms"], 119950)
+        self.assertEqual(actual["roster_adopted_ms"], 120100)

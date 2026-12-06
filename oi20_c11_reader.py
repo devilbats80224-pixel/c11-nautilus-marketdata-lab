@@ -44,11 +44,13 @@ def main():
                 frame = pipe.last
                 generation = frame["generation"]
                 lease = int(datetime.fromisoformat(frame["lease_until"]).timestamp() * 1000)
+                source_received = int(datetime.fromisoformat(frame["received_at"]).timestamp() * 1000)
                 effective_left = min([frame["left_ms"], *[
                     max(0, (row.expires_ns - time.monotonic_ns()) // 1000000) for row in rows]])
                 expiry = min(lease, time.time_ns() // 1000000 + effective_left)
                 if generation != last:
                     print(json.dumps({"status":"FRESH", "generation":generation, "lease_until_ms":expiry,
+                                      "source_received_ms":source_received,
                                       "symbols":[row.symbol for row in rows]}, ensure_ascii=False), flush=True)
                     last = generation
             except (Refused, OSError, ValueError) as e:

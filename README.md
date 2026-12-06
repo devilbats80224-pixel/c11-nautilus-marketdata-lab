@@ -91,3 +91,22 @@ or simulated account/ledger mount, and no publication writes. Output logs
 only counts and generations. This bounded test verifies delivery of the live
 candidate roster and reception of public final 1m bars, not yet coverage of
 every candidate or C11 live-strategy acceptance.
+
+
+### OI20 candle timing evidence
+
+The live lab reports public candles separately from strategy outcomes. A close is
+associated with the generation this consumer had adopted **at the candle close**,
+not the generation active at receipt. A retained symbol whose new roster arrives
+after an uncovered close is recorded as a late observation, not counted against
+the old generation. A candle delayed until after its original lease expires can
+still be attributed to its original close; that does not authorize a strategy
+decision or an order. The per-candle record separates source receipt, local roster
+adoption, close and candle receipt. An unobserved pre-capture window is not
+filled in from hindsight.
+
+The table is a lab observation, not the production C11 eligibility denominator.
+The live command is still a subscription smoke test, not a strategy or SDK
+reliability verdict. A paired OI20 comparison must give both adapters the same
+verified roster history and account for recovery and original strategy receipts
+per symbol/close. The fixed-symbol paired pilot above remains a transport test.
